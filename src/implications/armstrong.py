@@ -70,3 +70,44 @@ class ImplicationClosure:
                         W |= new
                         queue.extend(bits(new))
         return W
+
+    def _close_extension(
+        self, X: int, added: int, previous: list[int], lower: int = 0,
+    ) -> tuple[int, list[int]] | None:
+        """LinClosure con contadores reutilizados y rechazo canónico temprano.
+
+        ``previous[k]`` cuenta los atributos de F[k].premisa ausentes del
+        padre ``X & ~added``. La teoría puede haber crecido desde esa instantánea.
+        Se copia el estado para que ramas hermanas no se afecten entre sí.
+        ``lower`` contiene los atributos cuya incorporación invalida la rama.
+        Basado en LinCbO, algoritmos 5 y 8: https://arxiv.org/abs/2011.04928.
+        """
+        F, by_att = self.F, self.by_att
+        counts = previous.copy()
+        parent = X & ~added
+        pending = added
+        for k in range(len(counts), len(F)):
+            A, B = F[k]
+            # Inicializar respecto al PADRE: added se procesa más abajo.
+            # Contarlo aquí también restaría dos veces los mismos atributos.
+            count = (A & ~parent).bit_count()
+            counts.append(count)
+            if count == 0:
+                new = B & ~X
+                if new & lower:
+                    return None
+                X |= new
+                pending |= new
+
+        while pending:
+            bit = pending & -pending
+            pending ^= bit
+            for k in by_att.get(bit.bit_length() - 1, ()):
+                counts[k] -= 1
+                if counts[k] == 0:
+                    new = F[k][1] & ~X
+                    if new & lower:
+                        return None
+                    X |= new
+                    pending |= new
+        return X, counts
