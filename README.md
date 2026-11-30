@@ -126,23 +126,25 @@ PR-ABD/
 │   │   ├── referencias.bib                # Bibliografía (biber)
 │   │   ├── secciones/                     # Un archivo por fase
 │   │   │   ├── 01_contexto_formal.tex     # Contexto formal y escalado
-│   │   │   ├── 02_conceptos_formales.tex  # Conceptos formales y NextClosure      pendiente
-│   │   │   ├── 03_guigues_duquenne.tex    # Implicaciones y Guigues-Duquenne      pendiente
-│   │   │   ├── 04_armstrong.tex           # Dependencias funcionales y Armstrong  pendiente
-│   │   │   └── 05_machine_learning.tex    # Conceptos como características        pendiente
+│   │   │   ├── 02_conceptos_formales.tex  # Conceptos formales y NextClosure
+│   │   │   ├── 03_guigues_duquenne.tex    # Implicaciones y Guigues-Duquenne
+│   │   │   ├── 04_armstrong.tex           # Dependencias funcionales y Armstrong
+│   │   │   ├── 05_machine_learning.tex    # Conceptos como características
+│   │   │   └── 06_resumen.tex             # Resumen: teoría, código y pruebas
 │   │   └── teoria.pdf                     # Versión compilada
 │   ├── codigo/                            # Un .md por cada archivo de src/
 │   │   ├── preprocessing/
 │   │   │   ├── quantiles.md
 │   │   │   ├── cuant_type.md
 │   │   │   └── scaler.md
-│   │   ├── fca/                                                                   pendiente
-│   │   │   ├── context.md                                                         pendiente
-│   │   │   ├── lattice.md                                                         pendiente
-│   │   │   └── lattice_plot.md                                                    pendiente
-│   │   ├── implications/                                                          pendiente
-│   │   │   ├── guigues_duquenne.md                                                pendiente
-│   │   │   └── armstrong.md                                                       pendiente
+│   │   ├── fca/
+│   │   │   ├── context.md
+│   │   │   ├── lattice.md
+│   │   │   ├── lattice_plot.md
+│   │   │   └── img/                       # Figuras de los documentos
+│   │   ├── implications/
+│   │   │   ├── guigues_duquenne.md
+│   │   │   └── armstrong.md
 │   │   └── ml/                                                                    pendiente
 │   │       └── pipeline.md                                                        pendiente
 │   ├── report.pdf                         # Informe final en LaTeX                pendiente
@@ -215,7 +217,7 @@ En el código, los módulos de `src/` se importan sin el prefijo `src.`, por eje
 - [ ] **Fase 5 — Pruebas y documentación**
   - [x] Pruebas con pytest de todos los módulos actuales ([`tests/README.md`](tests/README.md)).
   - [x] Teoría de la Fase 1 y documentación del código de `preprocessing`.
-  - [ ] Teoría de las fases 2 a 4 y documentación del código de `fca` e `implications`.
+  - [x] Teoría de las fases 2 a 4 y documentación del código de `fca` e `implications`.
   - [ ] Informe final y presentación.
 
 ## Documentación
@@ -224,16 +226,21 @@ La documentación técnica está en la carpeta [`docs/`](docs/):
 
 | Documento | Contenido |
 |---|---|
-| [Fundamentos teóricos](docs/teoria/teoria.pdf) | Definiciones, proposiciones, teoremas y demostraciones de cada fase, en LaTeX ([fuentes](docs/teoria/)). Por ahora cubre la Fase 1: contextos formales, escalado conceptual y discretización. |
+| [Fundamentos teóricos](docs/teoria/teoria.pdf) | Definiciones, proposiciones, teoremas y demostraciones de cada fase, en LaTeX ([fuentes](docs/teoria/)): contexto formal y escalado, conceptos y NextClosure, implicaciones y base de Guigues–Duquenne, dependencias funcionales y axiomas de Armstrong, y conceptos como características, con un resumen final que relaciona cada resultado con su código y sus pruebas. |
 | [`quantiles.py`](docs/codigo/preprocessing/quantiles.md) | Reglas para elegir el número de intervalos: Sturges, Freedman–Diaconis y Scott. |
 | [`cuant_type.py`](docs/codigo/preprocessing/cuant_type.md) | Métodos de discretización: igual ancho, igual frecuencia y *k-means* en una dimensión. |
 | [`scaler.py`](docs/codigo/preprocessing/scaler.md) | Discretización de la tabla y escalado nominal u ordinal hasta la matriz de incidencia. |
+| [`context.py`](docs/codigo/fca/context.md) | `FormalContext`: máscaras de bits, operadores de derivación, clausura y *NextClosure*. |
+| [`lattice.py`](docs/codigo/fca/lattice.md) | *Close-by-One* y aristas del diagrama de Hasse. |
+| [`lattice_plot.py`](docs/codigo/fca/lattice_plot.md) | Posiciones, etiquetado reducido y dibujo del diagrama de Hasse. |
+| [`guigues_duquenne.py`](docs/codigo/implications/guigues_duquenne.md) | Base canónica de Guigues–Duquenne y escritura de las implicaciones como texto. |
+| [`armstrong.py`](docs/codigo/implications/armstrong.md) | Clausura de atributos respecto de implicaciones (LinClosure), su relación con los axiomas de Armstrong y lo que falta de la Fase 3. |
 
 Las pruebas tienen su propia guía en [`tests/README.md`](tests/README.md): cómo ejecutarlas, cómo leer el resultado y qué comprueba cada archivo.
 
 Para compilar la teoría, ejecutar `latexmk -pdf teoria.tex` (pdfLaTeX) o `latexmk -xelatex teoria.tex` (XeLaTeX) dentro de `docs/teoria/`, o subir esa carpeta a Overleaf. En los dos casos se necesita biber para la bibliografía.
 
-Cada documento de código explica el módulo e incluye su pseudocódigo, su complejidad, los casos borde y un ejemplo de uso. Faltan los documentos de los módulos de `fca/` e `implications/`, el informe final (`docs/report.pdf`) y la presentación (`docs/presentation.pdf`).
+Cada documento de código explica el módulo e incluye su pseudocódigo, su complejidad, los casos borde y un ejemplo de uso; los de `fca/` e `implications/` usan el mismo ejemplo de la teoría y terminan con las pruebas que comprueban el módulo. Faltan el documento de `ml/`, que se escribirá con el módulo, el informe final (`docs/report.pdf`) y la presentación (`docs/presentation.pdf`).
 
 ## Equipo
 
