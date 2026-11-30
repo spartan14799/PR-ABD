@@ -170,7 +170,7 @@ print(K.astype(int).to_string())
 
 1. **Identificadores.** Una columna numérica como `id` se discretizaría como si fuera una medida. Hay que quitarla.
 2. **Columnas vacías.** El CSV de Breast Cancer Wisconsin que se distribuye en Kaggle trae una columna completamente vacía, `Unnamed: 32`. Con ella, `discretize` falla con la regla `sturges` o con el método `equal_width`, y con los demás la columna queda toda en NaN o toda en 0. Hay que quitarla.
-3. **La clase.** El diagnóstico (`M`/`B`) es texto, así que `discretize` no lo toca. Si se incluye en el contexto, aparece como atributo y entra en los conceptos. En la fase de Machine Learning no debe estar en el contexto con el que se construyen las características, porque eso le filtraría la respuesta al modelo.
+3. **La clase.** El diagnóstico (`M`/`B`) es texto, así que `discretize` no lo toca. Si se incluye en el contexto, aparece como atributo y entra en los conceptos, que es lo que permite buscar implicaciones hacia el diagnóstico (notebook 03).
 4. **Atributos binarios codificados como 0 y 1.** Si un dataset, como el de especies animales, guarda atributos binarios como enteros 0/1, pandas los considera numéricos y `discretize` los partiría en intervalos. Lo natural es convertirlos a `bool` y usarlos directamente como columnas de la matriz de incidencia. Si se pasan por `scaling(..., "nominal")`, cada uno genera dos atributos, `col=False` y `col=True`, y normalmente basta con el segundo.
 5. **Variables enteras con pocos valores** (por ejemplo, un número de patas). No necesitan discretización: se pueden escalar directamente con `scaling`.
 

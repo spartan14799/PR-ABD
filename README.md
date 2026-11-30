@@ -37,8 +37,6 @@ Universidad Nacional de Colombia · Ciencias de la Computación
 
 Este repositorio contiene la implementación de un pipeline completo de **Análisis Formal de Conceptos** (FCA, por sus siglas en inglés) aplicado al análisis de bases de datos. El proyecto parte de datos tabulares reales, los transforma en un contexto formal binario y, a partir de él, construye el retículo de conceptos, extrae un conjunto mínimo de implicaciones entre atributos y las valida a la luz de la teoría de dependencias funcionales de bases de datos relacionales.
 
-Como fase final, se explora el uso de los conceptos formales obtenidos como representación de características para tareas de aprendizaje automático (clasificación y agrupamiento).
-
 Todos los algoritmos centrales se implementan desde cero, con el fin de estudiar su funcionamiento y verificar su corrección, en lugar de depender de librerías especializadas de FCA.
 
 ## Motivación
@@ -51,7 +49,7 @@ Lo que hace a FCA especialmente relevante para el estudio de bases de datos es q
 
 ### Objetivo general
 
-Diseñar e implementar un pipeline de Análisis Formal de Conceptos que permita descubrir y validar la estructura de dependencias de un conjunto de datos, y evaluar su utilidad como herramienta de representación en tareas de aprendizaje automático.
+Diseñar e implementar un pipeline de Análisis Formal de Conceptos que permita descubrir y validar la estructura de dependencias de un conjunto de datos.
 
 ### Objetivos específicos
 
@@ -59,27 +57,25 @@ Diseñar e implementar un pipeline de Análisis Formal de Conceptos que permita 
 2. **Calcular los conceptos formales:** implementar el algoritmo *NextClosure* para obtener todos los conceptos del contexto y construir su retículo, junto con su representación gráfica como diagrama de Hasse.
 3. **Extraer implicaciones:** obtener la base canónica de *Guigues-Duquenne*, es decir, el conjunto mínimo y no redundante de implicaciones que describe los datos.
 4. **Validar formalmente:** verificar las dependencias obtenidas mediante los *axiomas de Armstrong*, el cálculo de clausuras de atributos y la identificación de claves candidatas.
-5. **Aplicar a Machine Learning: (Opcional)** utilizar los conceptos formales como nuevas características para entrenar modelos de clasificación (SVM) y agrupamiento (*k-means*), comparando su desempeño frente a la representación original.
 
 ## Datasets
 
-Se evaluarán tres conjuntos de datos según su naturaleza y su idoneidad para FCA:
+El proyecto usa dos conjuntos de datos:
 
 | Dataset | Tipo de datos | Rol en el proyecto | Estado |
 |---|---|---|---|
 | **[Animal Species](https://www.kaggle.com/datasets/kennyloic/animal-species-data)** | 200 registros y 10 columnas: 3 numéricas (velocidad, peso y longevidad) y 7 categóricas (tipo, nombre, continente, país, migración, reproducción y nivel de amenaza). Licencia CC0 | Dataset de referencia para depurar y validar la corrección de los algoritmos | Preprocesado ([notebook 01](notebooks/01_data_preprocessing.ipynb)) |
-| **Breast Cancer Wisconsin** | Atributos numéricos continuos (radio, textura, área, etc.) y clase binaria (maligno / benigno) | Dataset principal para el pipeline completo, incluida la fase de Machine Learning si es posible | Pendiente |
-| **Spotify Recommendation** | Variables mixtas (características de audio y metadatos) | Por definir | En evaluación |
+| **[Breast Cancer Wisconsin (Diagnostic)](https://archive.ics.uci.edu/dataset/17/breast-cancer-wisconsin-diagnostic)** | 569 tumores y 32 columnas: un identificador, el diagnóstico (357 benignos y 212 malignos) y 30 medidas continuas de los núcleos celulares (radio, textura, área, etc.). Licencia CC BY 4.0 | Dataset principal para el pipeline completo | Preprocesado ([notebook 01b](notebooks/01b_cancer_preprocessing.ipynb)) |
 
-**Estrategia de trabajo.** Primero se utiliza *Animal Species*, que es pequeño (200 registros) y combina variables numéricas y categóricas, así que pone a prueba todo el preprocesamiento: discretización, escalado nominal y escalado ordinal. Una vez validada la implementación, el pipeline completo se aplica sobre *Breast Cancer Wisconsin*, que es el más adecuado para la fase de aprendizaje automático.
+**Estrategia de trabajo.** Primero se utiliza *Animal Species*, que es pequeño (200 registros) y combina variables numéricas y categóricas, así que pone a prueba todo el preprocesamiento: discretización, escalado nominal y escalado ordinal. Una vez validada la implementación, el pipeline completo se aplica sobre *Breast Cancer Wisconsin*, cuyos datos son reales y tienen relaciones entre las variables.
 
 La revisión de calidad del [notebook 01](notebooks/01_data_preprocessing.ipynb) mostró que los datos de *Animal Species* parecen generados al azar: cada país aparece en los cinco continentes, cerca de la mitad de los mamíferos pone huevos y la única relación real entre columnas es que un mismo nombre de animal siempre tiene el mismo tipo. Por eso este dataset sirve para validar los algoritmos, pero no para sacar conclusiones sobre los animales.
 
-El dataset de *Spotify* sigue en evaluación. Sus atributos de audio y de género pueden dar reglas de asociación interesantes, pero tras la discretización tiende a generar un contexto muy denso, lo que puede provocar un crecimiento combinatorio en el número de conceptos y dificultar su cálculo y visualización. Para usarlo habrá que controlar el tamaño del contexto, por ejemplo con menos intervalos por variable o con un subconjunto de los atributos.
+*Breast Cancer Wisconsin* es lo contrario. El [notebook 01b](notebooks/01b_cancer_preprocessing.ipynb) explica por qué se eligió la versión *Diagnostic* y no la *Original*, y muestra que sus datos son reales y coherentes: no le faltan valores, no tiene filas repetidas y las medidas cumplen las relaciones geométricas esperadas. Como las 30 medidas repiten mucha información, el contexto usa cinco de ellas, una por aspecto del núcleo.
 
 ## Metodología
 
-El proyecto se organiza como un pipeline de cinco fases:
+El proyecto se organiza como un pipeline de cuatro fases:
 
 ```mermaid
 flowchart LR
@@ -89,14 +85,12 @@ flowchart LR
     D --> E["Retículo de conceptos<br/>y diagrama de Hasse"]
     D --> F["Base de<br/>Guigues-Duquenne"]
     F --> G["Validación con<br/>axiomas de Armstrong"]
-    E --> H["Machine Learning<br/>(SVM / k-means)"]
 ```
 
 1. **Normalización y escalado conceptual.** Primero se revisan la calidad y la coherencia de los datos, y después se convierten en una tabla binaria de objetos por atributos. Las variables numéricas se discretizan en intervalos (de igual ancho, de igual frecuencia o con *k-means* en una dimensión), con un número de intervalos fijo o elegido con las reglas de Sturges, Freedman–Diaconis o Scott. Luego cada variable se codifica con una escala nominal u ordinal, y el resultado es la matriz de incidencia del contexto formal.
 2. **Derivación de conceptos formales.** Con el algoritmo *NextClosure* se generan, de forma determinista y sin repeticiones, todos los conceptos del contexto. El algoritmo *Close-by-One* produce los mismos conceptos en el mismo orden, junto con las aristas del retículo, y con ellas se dibuja el diagrama de Hasse.
 3. **Extracción de la base canónica.** Se identifican los pseudo-intentos del contexto para obtener la base de *Guigues-Duquenne*: el conjunto más pequeño posible de implicaciones a partir del cual se pueden deducir todas las demás.
 4. **Validación axiomática.** Las dependencias obtenidas se verifican computacionalmente mediante clausuras de atributos y los axiomas de Armstrong (reflexividad, aumentación y transitividad), y se calculan las claves candidatas.
-5. **Experimentación en Machine Learning.** Los conceptos del retículo se usan como nuevas características binarias para entrenar modelos SVM y *k-means*, y se compara su desempeño frente al uso de los datos sin FCA.
 
 > Los fundamentos teóricos y las demostraciones están en [`docs/teoria/teoria.pdf`](docs/teoria/teoria.pdf) (fuentes en LaTeX en [`docs/teoria/`](docs/teoria/)), y la explicación y el pseudocódigo de cada módulo en [`docs/codigo/`](docs/codigo/). Ambos se amplían a medida que avanza el proyecto.
 
@@ -113,12 +107,15 @@ PR-ABD/
 ├── data/
 │   ├── raw/                               # Datasets originales (CSV)
 │   │   ├── animal_species_200_rows.csv    # Animal Species (licencia CC0)
-│   │   └── breast_cancer_wisconsin.csv    # Breast Cancer Wisconsin               pendiente
+│   │   └── breast_cancer_wisconsin.csv    # Breast Cancer Wisconsin (licencia CC BY 4.0)
 │   ├── processed/                         # Datos discretizados y binarizados
 │   │   ├── animales_discretizado.csv      # Variables numéricas como intervalos
-│   │   └── animales_contexto.csv          # Contexto formal como tabla de 0 y 1
+│   │   ├── animales_contexto.csv          # Contexto formal como tabla de 0 y 1
+│   │   ├── cancer_discretizado.csv        # Las 30 medidas como intervalos
+│   │   └── cancer_contexto.csv            # Contexto formal de Breast Cancer
 │   └── contexts/                          # Contextos formales en formato .cxt
-│       └── animales.cxt                   # Contexto para otros programas de FCA
+│       ├── animales.cxt                   # Contexto para otros programas de FCA
+│       └── cancer.cxt                     # Contexto de Breast Cancer, mismo formato
 ├── docs/
 │   ├── teoria/                            # Fundamentos teóricos en LaTeX
 │   │   ├── teoria.tex                     # Documento principal
@@ -129,8 +126,7 @@ PR-ABD/
 │   │   │   ├── 02_conceptos_formales.tex  # Conceptos formales y NextClosure
 │   │   │   ├── 03_guigues_duquenne.tex    # Implicaciones y Guigues-Duquenne
 │   │   │   ├── 04_armstrong.tex           # Dependencias funcionales y Armstrong
-│   │   │   ├── 05_machine_learning.tex    # Conceptos como características
-│   │   │   └── 06_resumen.tex             # Resumen: teoría, código y pruebas
+│   │   │   └── 05_resumen.tex             # Resumen: teoría, código y pruebas
 │   │   └── teoria.pdf                     # Versión compilada
 │   ├── codigo/                            # Un .md por cada archivo de src/
 │   │   ├── preprocessing/
@@ -142,18 +138,16 @@ PR-ABD/
 │   │   │   ├── lattice.md
 │   │   │   ├── lattice_plot.md
 │   │   │   └── img/                       # Figuras de los documentos
-│   │   ├── implications/
-│   │   │   ├── guigues_duquenne.md
-│   │   │   └── armstrong.md
-│   │   └── ml/                                                                    pendiente
-│   │       └── pipeline.md                                                        pendiente
+│   │   └── implications/
+│   │       ├── guigues_duquenne.md
+│   │       └── armstrong.md
 │   ├── report.pdf                         # Informe final en LaTeX                pendiente
 │   └── presentation.pdf                   # Presentación del proyecto             pendiente
 ├── notebooks/
 │   ├── 01_data_preprocessing.ipynb        # Preprocesamiento de Animal Species
-│   ├── 02_fca_execution.ipynb             # Conceptos y diagrama de Hasse         pendiente
-│   ├── 03_guigues_duquenne.ipynb          # Implicaciones y dependencias          pendiente
-│   └── 04_ml_experiments.ipynb            # Experimentos con SVM y k-means        pendiente
+│   ├── 01b_cancer_preprocessing.ipynb     # Preprocesamiento de Breast Cancer Wisconsin
+│   ├── 02_fca_execution.ipynb             # Conceptos, retículos y diagramas de Hasse
+│   └── 03_guigues_duquenne.ipynb          # Implicaciones y dependencias
 ├── src/
 │   ├── preprocessing/
 │   │   ├── quantiles.py                   # Reglas para el número de intervalos
@@ -163,11 +157,9 @@ PR-ABD/
 │   │   ├── context.py                     # FormalContext y NextClosure
 │   │   ├── lattice.py                     # Close-by-One y aristas del retículo
 │   │   └── lattice_plot.py                # Dibujo del diagrama de Hasse
-│   ├── implications/
-│   │   ├── guigues_duquenne.py            # Base canónica de Guigues-Duquenne
-│   │   └── armstrong.py                   # Clausura, dependencias y claves       en progreso
-│   └── ml/                                                                        pendiente
-│       └── pipeline.py                    # Pipeline de aprendizaje automático    pendiente
+│   └── implications/
+│       ├── guigues_duquenne.py            # Base canónica de Guigues-Duquenne
+│       └── armstrong.py                   # Clausura, dependencias y claves
 └── tests/                                 # Pruebas con pytest
     ├── README.md                          # Guía de las pruebas
     ├── utilidades.py                      # Versiones de fuerza bruta
@@ -183,7 +175,7 @@ python -m pip install -r requirements.txt   # instala las dependencias
 python -m pytest                            # ejecuta las pruebas
 ```
 
-En [`tests/README.md`](tests/README.md) se explica cómo leer el resultado de las pruebas. Los notebooks de [`notebooks/`](notebooks/) se abren con Jupyter o con VS Code y se ejecutan de arriba abajo. El primero lee `data/raw/` y guarda sus resultados en `data/processed/` y `data/contexts/`.
+En [`tests/README.md`](tests/README.md) se explica cómo leer el resultado de las pruebas. Los notebooks de [`notebooks/`](notebooks/) se abren con Jupyter o con VS Code y se ejecutan de arriba abajo. Los de preprocesamiento (01 y 01b) leen `data/raw/` y guardan sus resultados en `data/processed/` y `data/contexts/`. Los de análisis (02 y 03) leen `data/processed/` y no guardan archivos; el 03 tarda uno o dos minutos.
 
 En el código, los módulos de `src/` se importan sin el prefijo `src.`, por ejemplo `from fca.context import FormalContext`. pytest y los notebooks agregan `src/` a la ruta de Python automáticamente.
 
@@ -193,31 +185,29 @@ En el código, los módulos de `src/` se importan sin el prefijo `src.`, por eje
 - **Pandas** para la carga y transformación de datos.
 - **NumPy** para el cálculo numérico de la discretización y el escalado.
 - **Matplotlib** para las gráficas y el dibujo de los diagramas de Hasse.
-- **scikit-learn** para los modelos SVM y *k-means* de la fase de Machine Learning.
 - **Jupyter Notebooks** para la experimentación y presentación de resultados.
 - **pytest** para las pruebas unitarias.
 - **LaTeX** para los fundamentos teóricos y el informe final.
 
 ## Hoja de ruta
 
-- [ ] **Fase 1 — Preparación de datos**
+- [x] **Fase 1 — Preparación de datos**
   - [x] Discretización y escalado conceptual (`src/preprocessing/`).
   - [x] *Animal Species*: revisión de calidad, discretización y contexto formal ([notebook 01](notebooks/01_data_preprocessing.ipynb)).
-  - [ ] *Breast Cancer Wisconsin*.
-- [ ] **Fase 2 — Núcleo FCA**
+  - [x] *Breast Cancer Wisconsin*: elección del archivo, revisión de calidad, selección de variables y contexto formal ([notebook 01b](notebooks/01b_cancer_preprocessing.ipynb)).
+- [x] **Fase 2 — Núcleo FCA**
   - [x] Clase `FormalContext`, operadores de derivación y *NextClosure*.
   - [x] *Close-by-One*, retículo de conceptos y dibujo del diagrama de Hasse.
-  - [ ] Notebook 02: conceptos y retículo de los datasets.
-- [ ] **Fase 3 — Implicaciones**
+  - [x] Conceptos y retículos de los dos datasets, y diagramas de Hasse ([notebook 02](notebooks/02_fca_execution.ipynb)).
+- [x] **Fase 3 — Implicaciones**
   - [x] Base de *Guigues-Duquenne* y clausura de atributos.
-  - [ ] Dependencias funcionales y claves candidatas.
-  - [ ] Notebook 03: implicaciones, axiomas de Armstrong y dependencias.
-- [ ] **Fase 4 — Machine Learning (opcional)**
-  - [ ] Extracción de características a partir de conceptos y comparación de modelos.
-- [ ] **Fase 5 — Pruebas y documentación**
+  - [x] Premisas reducidas e implicaciones de fondo.
+  - [x] Dependencias funcionales y claves candidatas.
+  - [x] Implicaciones, validación con los axiomas de Armstrong, dependencias y claves de los datos ([notebook 03](notebooks/03_guigues_duquenne.ipynb)).
+- [ ] **Fase 4 — Pruebas y documentación**
   - [x] Pruebas con pytest de todos los módulos actuales ([`tests/README.md`](tests/README.md)).
   - [x] Teoría de la Fase 1 y documentación del código de `preprocessing`.
-  - [x] Teoría de las fases 2 a 4 y documentación del código de `fca` e `implications`.
+  - [x] Teoría de las fases 2 y 3 y documentación del código de `fca` e `implications`.
   - [ ] Informe final y presentación.
 
 ## Documentación
@@ -226,21 +216,21 @@ La documentación técnica está en la carpeta [`docs/`](docs/):
 
 | Documento | Contenido |
 |---|---|
-| [Fundamentos teóricos](docs/teoria/teoria.pdf) | Definiciones, proposiciones, teoremas y demostraciones de cada fase, en LaTeX ([fuentes](docs/teoria/)): contexto formal y escalado, conceptos y NextClosure, implicaciones y base de Guigues–Duquenne, dependencias funcionales y axiomas de Armstrong, y conceptos como características, con un resumen final que relaciona cada resultado con su código y sus pruebas. |
+| [Fundamentos teóricos](docs/teoria/teoria.pdf) | Definiciones, proposiciones, teoremas y demostraciones de cada fase, en LaTeX ([fuentes](docs/teoria/)): contexto formal y escalado, conceptos y NextClosure, implicaciones y base de Guigues–Duquenne, y dependencias funcionales y axiomas de Armstrong, con un resumen final que relaciona cada resultado con su código y sus pruebas. |
 | [`quantiles.py`](docs/codigo/preprocessing/quantiles.md) | Reglas para elegir el número de intervalos: Sturges, Freedman–Diaconis y Scott. |
 | [`cuant_type.py`](docs/codigo/preprocessing/cuant_type.md) | Métodos de discretización: igual ancho, igual frecuencia y *k-means* en una dimensión. |
 | [`scaler.py`](docs/codigo/preprocessing/scaler.md) | Discretización de la tabla y escalado nominal u ordinal hasta la matriz de incidencia. |
 | [`context.py`](docs/codigo/fca/context.md) | `FormalContext`: máscaras de bits, operadores de derivación, clausura y *NextClosure*. |
 | [`lattice.py`](docs/codigo/fca/lattice.md) | *Close-by-One* y aristas del diagrama de Hasse. |
 | [`lattice_plot.py`](docs/codigo/fca/lattice_plot.md) | Posiciones, etiquetado reducido y dibujo del diagrama de Hasse. |
-| [`guigues_duquenne.py`](docs/codigo/implications/guigues_duquenne.md) | Base canónica de Guigues–Duquenne y escritura de las implicaciones como texto. |
-| [`armstrong.py`](docs/codigo/implications/armstrong.md) | Clausura de atributos respecto de implicaciones (LinClosure), su relación con los axiomas de Armstrong y lo que falta de la Fase 3. |
+| [`guigues_duquenne.py`](docs/codigo/implications/guigues_duquenne.md) | Base canónica de Guigues–Duquenne, escritura de las implicaciones como texto, premisas reducidas e implicaciones de fondo. |
+| [`armstrong.py`](docs/codigo/implications/armstrong.md) | Clausura de atributos respecto de implicaciones (LinClosure) y su relación con los axiomas de Armstrong, dependencias funcionales con el contexto de pares y claves candidatas. |
 
 Las pruebas tienen su propia guía en [`tests/README.md`](tests/README.md): cómo ejecutarlas, cómo leer el resultado y qué comprueba cada archivo.
 
 Para compilar la teoría, ejecutar `latexmk -pdf teoria.tex` (pdfLaTeX) o `latexmk -xelatex teoria.tex` (XeLaTeX) dentro de `docs/teoria/`, o subir esa carpeta a Overleaf. En los dos casos se necesita biber para la bibliografía.
 
-Cada documento de código explica el módulo e incluye su pseudocódigo, su complejidad, los casos borde y un ejemplo de uso; los de `fca/` e `implications/` usan el mismo ejemplo de la teoría y terminan con las pruebas que comprueban el módulo. Faltan el documento de `ml/`, que se escribirá con el módulo, el informe final (`docs/report.pdf`) y la presentación (`docs/presentation.pdf`).
+Cada documento de código explica el módulo e incluye su pseudocódigo, su complejidad, los casos borde y un ejemplo de uso; los de `fca/` e `implications/` usan el mismo ejemplo de la teoría y terminan con las pruebas que comprueban el módulo. Faltan el informe final (`docs/report.pdf`) y la presentación (`docs/presentation.pdf`).
 
 ## Equipo
 

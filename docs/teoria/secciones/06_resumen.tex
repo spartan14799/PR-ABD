@@ -19,8 +19,9 @@ Cada resultado que usa el código tiene una función que lo implementa y una pru
   Close-by-One (Teorema~\ref{teo:cbo}) & \texttt{concepts\_cbo} & \texttt{test\_conceptos\_coinciden\_con\_fuerza\_bruta}, \texttt{test\_mismo\_orden\_que\_next\_closure} \\
   Diagrama de Hasse (Proposiciones \ref{prop:vecinos} y~\ref{prop:lectura}) & \texttt{make\_lattice}, \texttt{hasse\_layout}, \texttt{reduced\_labels} & \texttt{test\_aristas\_son\_la\_relacion\_de\_cobertura}, \texttt{test\_posiciones\_validas}, \texttt{test\_etiquetas\_reducidas} \\
   Base de Guigues--Duquenne (Teoremas \ref{teo:gd} y~\ref{teo:gd-minima}, Corolario~\ref{cor:algoritmo-base}) & \texttt{guigues\_duquenne} & \texttt{test\_premisas\_son\_las\_pseudo\_intensiones}, \texttt{test\_base\_completa\_y\_no\_redundante}, \texttt{test\_atributo\_universal\_da\_premisa\_vacia} \\
+  Premisas reducidas e implicaciones de fondo (Proposición~\ref{prop:premisa-vacia}, Definición~\ref{def:fondo}) & \texttt{reduce\_premises}, \texttt{background\_closure} & \texttt{test\_premisas\_reducidas\_son\_\allowbreak minimales\_y\_forman\_una\_base}, \texttt{test\_clausura\_de\_fondo\_\allowbreak por\_definicion} \\
   Armstrong y LinClosure (Teoremas \ref{teo:armstrong} y~\ref{teo:linclosure}) & \texttt{attribute\_closure}, \texttt{ImplicationClosure} & Las cuatro pruebas de \path{test_armstrong.py} \\
-  Dependencias y claves (Teorema~\ref{teo:df-implicaciones}, Proposición~\ref{prop:claves}) & Por implementar (Fase~3) & --- \\
+  Dependencias y claves (Teorema~\ref{teo:df-implicaciones}, Proposición~\ref{prop:claves}) & \texttt{agree\_sets}, \texttt{pair\_context}, \texttt{candidate\_keys}, \texttt{candidate\_key}, \texttt{essential\_attributes} & \texttt{test\_dependencias\_son\_\allowbreak implicaciones\_del\_contexto\_de\_pares}, \texttt{test\_claves\_por\_definicion}, \texttt{test\_transversales\_\allowbreak minimales\_por\_definicion} \\
   Conceptos como características (Sección~\ref{sec:ml}) & Por implementar (Fase~4) & --- \\
   \bottomrule
 \end{longtable}

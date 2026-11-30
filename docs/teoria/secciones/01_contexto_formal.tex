@@ -151,7 +151,7 @@ Por eso \texttt{kmeans\_1d}, al terminar, corta en los puntos medios entre centr
 \subsection{Número de intervalos}
 \label{sec:numero-intervalos}
 
-Con pocos intervalos se pierden distinciones entre objetos (Corolario~\ref{cor:filas}); con muchos, el contexto tiene más atributos y el número de conceptos puede crecer mucho, que es el principal reto del dataset de Spotify. Las reglas siguientes vienen de la teoría de histogramas.
+Con pocos intervalos se pierden distinciones entre objetos (Corolario~\ref{cor:filas}); con muchos, el contexto tiene más atributos y el número de conceptos puede crecer mucho. Las reglas siguientes vienen de la teoría de histogramas.
 
 \begin{regla}[\cite{sturges1926}]\label{regla:sturges}
 $k = \lceil \log_2 n \rceil + 1$. Sturges idealizó el histograma de una variable normal como una binomial con $k$~intervalos, cuyas frecuencias suman $2^{k-1} = n$. Con $n = 569$ da $k = 11$.

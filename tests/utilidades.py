@@ -88,3 +88,77 @@ def clausura_punto_fijo(X: int, implicaciones) -> int:
                 W |= B
                 cambio = True
     return W
+
+
+def relaciones_aleatorias(cantidad: int, semilla: int, max_filas: int = 8,
+                          max_columnas: int = 5, max_valores: int = 3):
+    """Genera tablas aleatorias de valores enteros, siempre las mismas para una semilla.
+
+    Pueden tener 0 o 1 filas y filas repetidas, para probar también los casos borde.
+    """
+    rng = random.Random(semilla)
+    for _ in range(cantidad):
+        n = rng.randint(0, max_filas)
+        p = rng.randint(1, max_columnas)
+        valores = rng.randint(1, max_valores)
+        yield pd.DataFrame(
+            [[rng.randrange(valores) for _ in range(p)] for _ in range(n)],
+            columns=[f"c{j}" for j in range(p)],
+            dtype=int,
+        )
+
+
+def acuerdos_fuerza_bruta(df) -> set[int]:
+    """Conjunto de acuerdo de cada par de filas: las columnas en que coinciden."""
+    filas = df.to_numpy().tolist()
+    p = df.shape[1]
+    return {
+        sum(1 << c for c in range(p) if filas[i][c] == filas[j][c])
+        for i in range(len(filas)) for j in range(i + 1, len(filas))
+    }
+
+
+def cumple_dependencia(df, X: int, Y: int) -> bool:
+    """La dependencia X → Y según la definición: dos filas que coinciden en X coinciden en Y."""
+    return all(a & X != X or a & Y == Y for a in acuerdos_fuerza_bruta(df))
+
+
+def claves_fuerza_bruta(df) -> list[int]:
+    """Claves candidatas según la definición: superclaves minimales.
+
+    X es superclave si ningún par de filas coincide en todas las columnas de X.
+    """
+    acuerdos = acuerdos_fuerza_bruta(df)
+    superclaves = [X for X in range(1 << df.shape[1])
+                   if not any(a & X == X for a in acuerdos)]
+    return sorted(X for X in superclaves
+                  if not any(Y != X and Y & X == Y for Y in superclaves))
+
+
+def transversales_fuerza_bruta(aristas: list[int], n: int) -> list[int]:
+    """Subconjuntos minimales de {0, ..., n-1} que cortan a todas las aristas."""
+    cortan = [T for T in range(1 << n) if all(T & e for e in aristas)]
+    return sorted(T for T in cortan if not any(S != T and S & T == S for S in cortan))
+
+
+def clausura_de_fondo_fuerza_bruta(fc, bloques) -> list[tuple[int, int]]:
+    """Implicaciones de fondo escritas una por una (Definición 3.12).
+
+    Para cada bloque y cada subconjunto S de sus atributos: S → (intersección de las
+    filas del bloque que contienen a S), o S → M si ninguna fila lo contiene.
+    """
+    implicaciones = []
+    for bloque in bloques:
+        indices = [fc.att_index[a] for a in bloque]
+        filas = {sum(1 << j for j in indices if (fc.itx[g] >> j) & 1) for g in range(fc.n_obj)}
+        for k in range(1 << len(indices)):
+            S = sum(1 << j for t, j in enumerate(indices) if (k >> t) & 1)
+            contienen = [f for f in filas if f & S == S]
+            if not contienen:
+                implicaciones.append((S, fc.full_att))
+            else:
+                interseccion = fc.full_att
+                for f in contienen:
+                    interseccion &= f
+                implicaciones.append((S, interseccion))
+    return implicaciones

@@ -26,7 +26,7 @@ pytest muestra un carácter por cada prueba:
 | `F` | La prueba falló: algún `assert` no se cumplió. |
 | `E` | Error: la prueba ni siquiera se pudo ejecutar, por ejemplo por un `ImportError`. |
 
-Al final aparece un resumen como `32 passed in 1.69s`. Si todas pasan, no hay nada que hacer.
+Al final aparece un resumen como `45 passed in 3.09s`. Si todas pasan, no hay nada que hacer.
 
 Si una falla, pytest muestra qué prueba fue, en qué línea y con qué valores. Por ejemplo, si alguien cambiara `equal_width` para que hiciera un intervalo de más, se vería así:
 
@@ -51,12 +51,12 @@ Los avisos (*warnings*) que aparecen al final no son fallas: informan algo que c
   2. El cambio era intencional, por ejemplo si se cambió el nombre de las columnas que genera `scaling`: hay que actualizar la prueba y, casi siempre, la documentación, porque los ejemplos de las pruebas son los mismos de `docs/codigo/`.
 
   Nunca se borra ni se desactiva una prueba solo para que pase.
-- **Falsas alarmas y errores no detectados.** Una prueba puede fallar sin que el código esté mal (un *falso positivo*), por ejemplo si una librería cambia su formato de salida. También puede pasar aunque haya un error (un *falso negativo*), si ninguno de sus casos lo toca. Para reducir este segundo riesgo, estas pruebas se verificaron metiendo errores a propósito en el código: detectaron todos los que se introdujeron en NextClosure, las aristas del retículo, Guigues-Duquenne, la clausura, la discretización, el escalado y el dibujo del diagrama.
+- **Falsas alarmas y errores no detectados.** Una prueba puede fallar sin que el código esté mal (un *falso positivo*), por ejemplo si una librería cambia su formato de salida. También puede pasar aunque haya un error (un *falso negativo*), si ninguno de sus casos lo toca. Para reducir este segundo riesgo, estas pruebas se verificaron metiendo errores a propósito en el código: detectaron todos los que se introdujeron en NextClosure, las aristas del retículo, Guigues-Duquenne, la clausura, la discretización, el escalado, el dibujo del diagrama, las premisas reducidas, las implicaciones de fondo, los conjuntos de acuerdo y las claves.
 
 ## Dos tipos de prueba
 
 1. **Ejemplos pequeños con la respuesta calculada a mano.** Son fáciles de leer y sirven también como ejemplos de uso.
-2. **Comparación contra fuerza bruta.** Se generan cientos de contextos aleatorios, de hasta 9 objetos y 7 atributos e incluidos algunos vacíos. En cada uno se compara el algoritmo rápido con una versión lenta pero obviamente correcta, que aplica la definición al pie de la letra. Los contextos salen siempre iguales porque usan una semilla fija, así que si una prueba falla, vuelve a fallar igual y se puede investigar.
+2. **Comparación contra fuerza bruta.** Se generan cientos de contextos aleatorios, de hasta 9 objetos y 7 atributos e incluidos algunos vacíos, o de tablas aleatorias, de hasta 8 filas y 5 columnas. En cada uno se compara el algoritmo rápido con una versión lenta pero obviamente correcta, que aplica la definición al pie de la letra. Los contextos salen siempre iguales porque usan una semilla fija, así que si una prueba falla, vuelve a fallar igual y se puede investigar.
 
 Las versiones de fuerza bruta están en `utilidades.py`:
 
@@ -69,6 +69,12 @@ Las versiones de fuerza bruta están en `utilidades.py`:
 | `cobertura_fuerza_bruta` | Las aristas del diagrama de Hasse según la definición: conceptos uno justo debajo del otro. |
 | `pseudo_intensiones_fuerza_bruta` | Las pseudo-intensiones según la definición. |
 | `clausura_punto_fijo` | La clausura de un conjunto aplicando las implicaciones hasta que nada cambie. |
+| `clausura_de_fondo_fuerza_bruta` | Las implicaciones de fondo escritas una por una: para cada subconjunto de cada bloque, la intersección de las filas del bloque que lo contienen. |
+| `relaciones_aleatorias` | Tablas aleatorias de valores enteros, con filas repetidas y tablas de 0 o 1 filas. |
+| `acuerdos_fuerza_bruta` | El conjunto de acuerdo de cada par de filas, comparando valor por valor. |
+| `cumple_dependencia` | Si se cumple una dependencia funcional según la definición. |
+| `claves_fuerza_bruta` | Las claves candidatas según la definición: superclaves minimales. |
+| `transversales_fuerza_bruta` | Los conjuntos minimales que cortan a todos los de una lista, revisando todos los subconjuntos. |
 
 ## Qué comprueba cada archivo
 
@@ -117,6 +123,11 @@ Las versiones de fuerza bruta están en `utilidades.py`:
 | `test_atributo_universal_da_premisa_vacia` | Si todos los objetos tienen c, la base es ∅ → {c} (Corolario 1.14 de la teoría). |
 | `test_premisas_son_las_pseudo_intensiones` | Las premisas son exactamente las pseudo-intensiones, y cada conclusión es A″ sin A. |
 | `test_base_completa_y_no_redundante` | Con la base se deduce la clausura de cualquier conjunto, y ninguna implicación sale de las demás. |
+| `test_premisas_reducidas_y_partes_de_los_datos_del_ejemplo` | Las premisas reducidas y las partes de los datos del Ejemplo 3.13 de la teoría. |
+| `test_premisas_reducidas_son_minimales_y_forman_una_base` | A cada premisa reducida no le sobra ningún atributo, y la lista reducida sigue siendo una base (Proposición 3.9). |
+| `test_bloques_por_variable` | Los atributos `<=` y `>=` de una misma variable quedan en el mismo bloque. |
+| `test_clausura_de_fondo_por_definicion` | La clausura de fondo coincide con la de las implicaciones de fondo escritas una por una (Definición 3.12). |
+| `test_bloques_que_comparten_atributos_dan_error` | Dos bloques con un atributo en común dan un error claro. |
 
 ### `test_armstrong.py`: la clausura de atributos (`implications/armstrong.py`)
 
@@ -126,6 +137,19 @@ Las versiones de fuerza bruta están en `utilidades.py`:
 | `test_premisa_con_varios_atributos` | Una regla ab → c solo se aplica cuando están a y b. |
 | `test_premisa_vacia` | Una regla ∅ → d agrega d siempre. |
 | `test_las_dos_implementaciones_coinciden_con_el_punto_fijo` | `attribute_closure` e `ImplicationClosure` dan lo mismo que la versión lenta en 500 conjuntos de implicaciones aleatorios. |
+
+### `test_dependencias.py`: dependencias funcionales y claves (`implications/armstrong.py`)
+
+| Prueba | Qué comprueba |
+|---|---|
+| `test_ejemplo_de_la_teoria` | El ejemplo de la teoría: los conjuntos de acuerdo, la dependencia radio → diagnóstico y la única clave, {radio, textura} (Ejemplos 4.7 y 4.10). |
+| `test_filas_repetidas_no_tienen_clave` | Con una fila repetida no hay claves; después de `drop_duplicates`, sí. |
+| `test_conjuntos_de_acuerdo_por_definicion` | Los conjuntos de acuerdo coinciden con los de comparar cada par de filas, también con más de 8 columnas. |
+| `test_dependencias_son_implicaciones_del_contexto_de_pares` | Una dependencia se cumple si y solo si es una implicación válida del contexto de pares (Teorema 4.6). |
+| `test_claves_por_definicion` | Las claves coinciden con las superclaves minimales; también una clave y las columnas de todas las claves (Proposición 4.9). |
+| `test_relacion_con_exponencialmente_muchas_claves` | Con tres pares de columnas iguales hay 8 claves. |
+| `test_transversales_minimales_por_definicion` | Los transversales minimales coinciden con los de revisar todos los subconjuntos. |
+| `test_conjuntos_maximales` | `maximal_sets` quita los repetidos y los conjuntos contenidos en otros. |
 
 ### `test_preprocessing.py`: discretización y escalado (`preprocessing/`)
 

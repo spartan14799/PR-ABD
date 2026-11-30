@@ -210,3 +210,11 @@ En la Figura~\ref{fig:hasse-tumores}, el concepto máximo lleva $r_2$ y~$t_2$, q
 \caption{Diagrama de Hasse del contexto de los tumores, con etiquetado reducido y las posiciones de \texttt{hasse\_layout}. Los números son los índices del Ejemplo~\ref{ej:conceptos}; los atributos van en azul y los objetos en negro.}
 \label{fig:hasse-tumores}
 \end{figure}
+
+Cuando el retículo es demasiado grande para dibujarlo completo, se puede dibujar solo su parte de arriba, la de los conceptos con muchos objetos.
+
+\begin{definicion}[soporte e iceberg, \cite{stumme2002}]\label{def:iceberg}
+El \emph{soporte} de un concepto $(A, B)$ es $\sop(A, B) = \lvert A \rvert / \lvert G \rvert$, la fracción de los objetos que están en su extensión. El \emph{iceberg} de umbral~$\theta$ es el conjunto de los conceptos con soporte${}\ge \theta$.
+\end{definicion}
+
+Si $c \le d$, la extensión de~$c$ está contenida en la de~$d$, así que $\sop(c) \le \sop(d)$: el iceberg contiene a todos los conceptos que están por encima de los suyos. Por eso su diagrama es el del retículo restringido a esos conceptos, con las mismas aristas, porque todo concepto que esté entre dos conceptos del iceberg también está en él. Y como en Close-by-One la extensión de un hijo está contenida en la de su padre, la búsqueda se puede podar en cuanto el soporte baja de~$\theta$.

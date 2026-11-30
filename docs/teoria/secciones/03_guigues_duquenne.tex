@@ -67,7 +67,7 @@ Sea $\mathcal{L}$ una base y $P$ una pseudo-intensión. Como $\mathcal{L}(P) = P
 (1)~$\emptyset$ es una pseudo-intensión si y solo si $G' \neq \emptyset$, es decir, si hay atributos universales; entonces la base contiene $\emptyset \to G'$. (2)~Si cada premisa~$P$ se reemplaza por un $P^0 \subseteq P$ con $P'' \setminus P \subseteq (P^0)''$, el resultado sigue siendo una base, del mismo tamaño mínimo.
 \end{proposicion}
 
-Por el Corolario~\ref{cor:universal}, con la escala ordinal la parte~(1) se cumple casi siempre en este proyecto. La parte~(2) sirve para leer las reglas, porque las pseudo-intensiones son largas: de $P^0 \to C$ se deduce $P \to C$, así que la nueva lista sigue siendo completa, y no puede tener menos implicaciones que la base. Un $P^0$ minimal se obtiene quitando atributos de~$P$ uno a uno mientras se cumpla la condición.
+Por el Corolario~\ref{cor:universal}, con la escala ordinal la parte~(1) se cumple siempre que se conserven los atributos universales, como en el ejemplo de los tumores; los contextos del proyecto los quitan, y sus bases no tienen premisa vacía. La parte~(2) sirve para leer las reglas, porque las pseudo-intensiones son largas: de $P^0 \to C$ se deduce $P \to C$, así que la nueva lista sigue siendo completa, y no puede tener menos implicaciones que la base. Un $P^0$ minimal se obtiene quitando atributos de~$P$ uno a uno mientras se cumpla la condición, que es lo que hace \texttt{reduce\_premises}.
 
 
 \subsection{Cálculo con NextClosure}
@@ -96,6 +96,8 @@ Por las Proposiciones \ref{prop:particion} y~\ref{prop:cadena} y el Corolario~\r
 \begin{definicion}[implicaciones de fondo]\label{def:fondo}
 $X \to Y$ es \emph{de fondo} si $Y \subseteq \mathcal{L}_F(X)$. En una implicación $P \to C$ de la base, $C \cap \mathcal{L}_F(P)$ es su \emph{parte de fondo} y $C \setminus \mathcal{L}_F(P)$ su \emph{parte de los datos}, que es la única que merece interpretación.
 \end{definicion}
+
+En el código, \texttt{background\_closure} calcula $\mathcal{L}_F(X)$ sin escribir la lista: agrupa los atributos por variable (\texttt{blocks\_by\_variable} lo hace con los nombres de las columnas), cierra la parte de~$X$ en cada grupo con las filas distintas de ese grupo, y devuelve todos los atributos si alguna parte no está en ninguna fila. Así incluye también las contradicciones de la escala interordinal: ningún objeto tiene a la vez $(m{\le}v_i)$ y $(m{\ge}v_j)$ con $v_i < v_j$.
 
 \begin{ejemplo}[la base del ejemplo]\label{ej:base}
 En el contexto de los tumores, $\mathcal{L}_F$ tiene $\{r_0\} \to \{r_1\}$, $\{r_1\} \to \{r_2\}$, $\{t_0\} \to \{t_1\}$, $\{t_1\} \to \{t_2\}$, $\emptyset \to \{r_2, t_2\}$ y $\{\dB, \dM\} \to M$. La base de Guigues--Duquenne tiene 7~implicaciones:

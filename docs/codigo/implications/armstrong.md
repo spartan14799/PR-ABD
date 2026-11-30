@@ -1,6 +1,6 @@
-# `armstrong.py` — Clausura de atributos respecto de implicaciones
+# `armstrong.py` — Clausura, dependencias funcionales y claves candidatas
 
-> **Archivo:** [`src/implications/armstrong.py`](../../../src/implications/armstrong.py) · **Fase:** 3 — Implicaciones · **Teoría:** §3.1 y §4.1 de los [fundamentos teóricos](../../teoria/teoria.pdf); lo que falta, en §4.2 y §4.3
+> **Archivo:** [`src/implications/armstrong.py`](../../../src/implications/armstrong.py) · **Fase:** 3 — Implicaciones · **Teoría:** §3.1 y §4.1 a §4.3 de los [fundamentos teóricos](../../teoria/teoria.pdf)
 
 ## Propósito
 
@@ -12,7 +12,9 @@ Dada una lista $\mathcal{L}$ de implicaciones y un conjunto de atributos $X$, es
 
 Además, es el operador de clausura que [`guigues_duquenne`](guigues_duquenne.md) le pasa a `next_closure`.
 
-El módulo tiene dos implementaciones del algoritmo LinClosure (Teorema 4.3): `attribute_closure`, para una lista fija, e `ImplicationClosure`, para una lista que crece. Las dependencias funcionales y las claves candidatas, la otra parte de la Fase 3, todavía no están implementadas (ver [lo que falta](#pendiente)).
+El módulo tiene dos implementaciones del algoritmo LinClosure (Teorema 4.3): `attribute_closure`, para una lista fija, e `ImplicationClosure`, para una lista que crece.
+
+La segunda parte del módulo trabaja sobre la tabla discretizada, no sobre el contexto escalado: calcula las [dependencias funcionales](#dependencias) entre columnas, traduciéndolas a implicaciones de un contexto auxiliar, y las [claves candidatas](#claves) de la tabla.
 
 ## Contenido del módulo
 
@@ -23,6 +25,13 @@ El módulo tiene dos implementaciones del algoritmo LinClosure (Teorema 4.3): `a
 | [`ImplicationClosure`](#implicationclosure) | clase | Lista de implicaciones que crece con `add` y que se llama como una función |
 | `ImplicationClosure.add` | `(A: int, B: int) -> None` | Agrega la implicación $A \to B$ |
 | `ImplicationClosure.__call__` | `(X: int) -> int` | $\mathcal{L}(X)$ con las implicaciones agregadas hasta el momento |
+| [`agree_sets`](#agree-sets) | `(df: pd.DataFrame) -> list[int]` | Los conjuntos de acuerdo distintos de los pares de filas de una tabla |
+| [`pair_context`](#pair-context) | `(df: pd.DataFrame) -> pd.DataFrame` | El contexto de pares, cuyas implicaciones son las dependencias de la tabla |
+| [`maximal_sets`](#maximal-sets) | `(sets: Iterable[int]) -> list[int]` | Los conjuntos maximales de una lista |
+| [`minimal_transversals`](#maximal-sets) | `(edges: Iterable[int]) -> list[int]` | Los conjuntos minimales que cortan a todos los de una lista |
+| [`candidate_keys`](#candidate-keys) | `(df: pd.DataFrame) -> list[int]` | Todas las claves candidatas de una tabla |
+| [`candidate_key`](#candidate-key) | `(closure, n_att: int) -> int` | Una clave candidata, con una clausura por columna |
+| [`essential_attributes`](#candidate-key) | `(closure, n_att: int) -> int` | Las columnas que están en todas las claves |
 
 Los ejemplos importan los módulos desde `src/`, igual que los de los [demás documentos](../fca/context.md#contenido-del-módulo); las pruebas se describen [al final](#pruebas).
 
@@ -222,32 +231,191 @@ print(es_base(base, fc), es_base(base[:-1], fc))
 
 Sin la última implicación la lista deja de ser una base, porque la base de Guigues–Duquenne no tiene implicaciones redundantes.
 
-<a name="pendiente"></a>
+<a name="dependencias"></a>
 
-## Lo que falta: dependencias funcionales y claves candidatas
+## Dependencias funcionales
 
-El README marca este módulo como «en progreso». La parte que falta trabaja sobre la tabla original (discretizada), no sobre el contexto escalado, y su teoría está en la §4.2 y la §4.3:
+Una **dependencia funcional** $X \to Y$ entre columnas de una tabla se cumple si dos filas que coinciden en las columnas de $X$ coinciden también en las de $Y$ (Definición 4.4). El **conjunto de acuerdo** de dos filas son las columnas en que coinciden, y el **contexto de pares** tiene una fila por cada par de filas de la tabla, con su conjunto de acuerdo, y una columna por columna de la tabla (Definición 4.5). El Teorema 4.6 traduce un problema en el otro: $X \to Y$ se cumple en la tabla si y solo si la implicación $X \to Y$ es válida en el contexto de pares. Así, lo que el proyecto ya calcula para implicaciones sirve para dependencias:
 
-| Tarea | Resultado | Cómo se apoya en el código actual |
+| Pregunta sobre la tabla `r` | Cálculo, con `fc_r = FormalContext(pair_context(r))` | Teoría |
 |---|---|---|
-| Dependencias funcionales de una tabla | Teorema 4.6: $X \to Y$ se cumple en la tabla si y solo si es una implicación válida en el contexto de pares (Definición 4.5) | Construir el contexto de pares, con una fila por cada conjunto de acuerdo distinto y una columna por columna de la tabla; `FormalContext` y `guigues_duquenne` dan la lista más corta de dependencias |
-| Clausura $X^{+}$ | §4.2 | `closure` del contexto de pares, o `attribute_closure` con su base |
-| Una clave candidata | Proposición 4.9 (2) | Quitar atributos uno por uno mientras la clausura siga siendo toda la tabla |
-| Atributos que están en todas las claves | Proposición 4.9 (3) | $a$ está en todas si y solo si $a \notin \mathcal{F}(R \setminus \lbrace a \rbrace)$ |
-| Todas las claves | Proposición 4.9 (1) | Conjuntos minimales que cortan los complementos de los conjuntos de acuerdo maximales; puede haber exponencialmente muchas |
+| ¿Se cumple $X \to Y$? | `(Y & ~fc_r.closure(X)) == 0` | Teorema 4.6 |
+| ¿Qué columnas determina $X$? | `fc_r.closure(X)`, que es $X^{+}$ | §4.2 |
+| ¿Cuál es la lista más corta de dependencias? | `guigues_duquenne(fc_r)` | Teoremas 3.6 y 4.6 |
+| ¿Es $X$ superclave? | `fc_r.closure(X) == fc_r.full_att` | Definición 4.8 |
+
+Las máscaras de columnas funcionan igual que las de atributos: el bit $j$ es la columna $j$ de la tabla. Las dependencias se buscan en la tabla discretizada, así que dependen de los intervalos elegidos: con intervalos más gruesos, más filas coinciden en $X$ y es más difícil que $X \to Y$ se cumpla.
+
+<a name="agree-sets"></a>
+
+### `agree_sets(df)`
+
+Calcula los conjuntos de acuerdo distintos de los pares de filas de `df`.
+
+| Parámetro | Tipo | Descripción |
+|---|---|---|
+| `df` | `pd.DataFrame` | La tabla, con valores de cualquier tipo. Solo se usan las columnas, no el índice. |
+
+**Devuelve** la lista ordenada de las máscaras, sin repetidas.
 
 ```text
-UNA_CLAVE(R, cl)                               ▹ cl: la clausura de las dependencias
-Entrada: el conjunto R de columnas; un operador de clausura cl
+CONJUNTOS_DE_ACUERDO(r)
+Entrada: tabla r con filas t_1, …, t_n y columnas c_0, …, c_{p−1}
+Salida:  los conjuntos distintos ag(t_i, t_j) = { c : t_i[c] = t_j[c] }, con i < j
+
+1  cambiar los valores de cada columna por códigos enteros    ▹ pd.factorize
+2  S ← ∅
+3  para i = 1, …, n − 1:
+4      comparar la fila i con las filas i + 1, …, n, columna por columna
+5      convertir cada fila de esa comparación en una máscara y agregarla a S
+6  devolver S, ordenado
+```
+
+- **Por filas, para ahorrar memoria.** El paso $i$ usa una matriz de $(n - i) \times p$ booleanos, que numpy empaqueta en bytes y convierte en máscaras; nunca se guardan los $n(n-1)/2$ pares a la vez, solo los conjuntos distintos. Con las 31 columnas de *Breast Cancer Wisconsin*, sin las filas repetidas, son 160 461 pares y 124 011 conjuntos distintos, y el cálculo tarda menos de un segundo.
+- **Códigos en lugar de valores.** `pd.factorize` le da a cada valor distinto de una columna un entero, así que la función sirve igual con números, textos o categorías.
+- **Valores faltantes.** Dos faltantes en la misma columna cuentan como iguales (`use_na_sentinel=False`). La Definición 4.4 supone que no hay faltantes; con esta convención, un faltante se comporta como un valor más.
+
+**Complejidad:** $O(n^2 p)$ comparaciones, hechas por numpy, y $O(np)$ de memoria por paso, más la lista de resultados.
+
+<a name="pair-context"></a>
+
+### `pair_context(df)`
+
+Construye el contexto de pares de `df`, con una fila por conjunto de acuerdo distinto.
+
+**Devuelve** un `DataFrame` booleano con las columnas de `df` y una fila por cada máscara de `agree_sets(df)`, en el mismo orden, con índice 0, 1, 2, … Se le pasa a `FormalContext` como cualquier matriz de incidencia.
+
+Basta una fila por conjunto de acuerdo distinto porque las implicaciones válidas de un contexto no cambian si se repiten filas: un conjunto respeta una implicación o no, sin importar cuántas veces aparezca. Por eso el contexto de la tabla de 31 columnas tiene 124 011 filas y no 160 461. Lo que se pierde es cuántos pares comparten cada conjunto de acuerdo, que no hace falta para las dependencias exactas.
+
+**Complejidad:** la de `agree_sets`, más $O(kp)$ para construir la matriz, con $k$ conjuntos de acuerdo distintos.
+
+<a name="claves"></a>
+
+## Claves candidatas
+
+Una **superclave** es un conjunto de columnas que determina todas las demás, $X^{+} = R$, y una **clave candidata** es una superclave minimal (Definición 4.8). En una tabla sin filas repetidas, $X$ es superclave si y solo si no hay dos filas que coincidan en todas las columnas de $X$, es decir, si $X$ no está contenido en ningún conjunto de acuerdo. La Proposición 4.9 da tres cálculos, uno por función:
+
+| Función | Calcula | Teoría |
+|---|---|---|
+| `candidate_keys(df)` | Todas las claves: los conjuntos minimales que cortan a los complementos de los conjuntos de acuerdo maximales | Proposición 4.9 (1) |
+| `candidate_key(closure, n_att)` | Una clave, con $\lvert R \rvert$ clausuras | Proposición 4.9 (2) |
+| `essential_attributes(closure, n_att)` | Las columnas que están en todas las claves | Proposición 4.9 (3) |
+
+Las dos últimas reciben la clausura de las dependencias como una función, para no depender de cómo se calcule: puede ser la del contexto de pares, `fc_r.closure`, o la de una lista de dependencias, `lambda X: attribute_closure(X, F)`. Como solo hacen $\lvert R \rvert$ clausuras, sirven también cuando hay demasiadas claves para listarlas todas.
+
+**Antes hay que quitar las filas repetidas** (`df.drop_duplicates()`). Dos filas iguales coinciden en todas las columnas, y entonces ningún conjunto de columnas es superclave (Ejemplo 4.10): `candidate_keys` devuelve la lista vacía. `candidate_key` y `essential_attributes` no lo pueden detectar, porque la clausura de $R$ siempre es $R$, así que con filas repetidas devuelven conjuntos que no son claves.
+
+<a name="maximal-sets"></a>
+
+### `maximal_sets(sets)` y `minimal_transversals(edges)`
+
+`maximal_sets` devuelve, ordenados y sin repetidos, los conjuntos de la lista que no están contenidos estrictamente en otro de ella. Recorre los conjuntos del más grande al más pequeño y conserva los que no están contenidos en uno ya conservado, con $O(k \cdot k_{\max})$ comparaciones de máscaras para $k$ conjuntos y $k_{\max}$ maximales.
+
+`minimal_transversals` calcula los **transversales minimales** de una lista de conjuntos (las aristas de un hipergrafo): los conjuntos minimales que cortan a todas las aristas. Usa el método clásico de Berge, que agrega las aristas una por una:
+
+```text
+TRANSVERSALES_MINIMALES(E)
+Entrada: lista E de conjuntos
+Salida:  los conjuntos minimales T con T ∩ e ≠ ∅ para toda e ∈ E
+
+1  T ← {∅}                                           ▹ sin aristas, el vacío las corta a todas
+2  para cada e ∈ E, de la más pequeña a la más grande:
+3      si e = ∅ entonces devolver la lista vacía     ▹ nada corta una arista vacía
+4      T' ← { t ∈ T : t ∩ e ≠ ∅ } ∪ { t ∪ {v} : t ∈ T, t ∩ e = ∅, v ∈ e }
+5      T ← los elementos minimales de T'
+6  devolver T, del más pequeño al más grande
+```
+
+**Por qué funciona.** Después de agregar $e_1, \dots, e_k$, $T$ tiene exactamente los transversales minimales de esas $k$ aristas. Todo elemento de $T'$ corta a las $k$. Y todo conjunto $S$ que las corta contiene algún $t$ de la lista anterior, porque corta a las primeras $k - 1$: si $t$ corta a $e_k$, $t \in T'$; si no, $S$ corta a $e_k$ en algún $v$, y $t \cup \{v\} \subseteq S$ está en $T'$. Así, los transversales minimales son los minimales de $T'$.
+
+**Complejidad:** el número de transversales puede crecer exponencialmente con el número de aristas, y las listas intermedias pueden ser más largas que el resultado. Con los 19 conjuntos de acuerdo maximales de la tabla de 31 columnas del cáncer da las 68 claves en menos de un segundo; con cientos de aristas puede no terminar en un tiempo razonable.
+
+<a name="candidate-keys"></a>
+
+### `candidate_keys(df)`
+
+Calcula todas las claves candidatas de `df` (Proposición 4.9 (1)).
+
+```text
+CLAVES(r)
+Entrada: tabla r sin filas repetidas, con columnas R
+Salida:  todas sus claves candidatas
+
+1  A ← los conjuntos de acuerdo maximales de r       ▹ maximal_sets(agree_sets(r))
+2  devolver TRANSVERSALES_MINIMALES({ R ∖ a : a ∈ A })
+```
+
+$X$ es superclave si no está contenido en ningún conjunto de acuerdo, es decir, si corta a $R \setminus a$ para todo conjunto de acuerdo $a$. Basta revisar los maximales, porque si $X \subseteq a$ y $a$ está contenido en un maximal $a_{\max}$, también $X \subseteq a_{\max}$. Las claves, que son las superclaves minimales, son entonces los transversales minimales.
+
+**Devuelve** la lista de máscaras de las claves, de la más pequeña a la más grande. Si `df` tiene filas repetidas, algún conjunto de acuerdo es $R$ y su complemento es vacío, así que la lista es vacía; si tiene menos de dos filas, no hay pares y la única clave es el conjunto vacío, `[0]`.
+
+**Complejidad:** la de `agree_sets` más la de `minimal_transversals` sobre los complementos de los maximales.
+
+<a name="candidate-key"></a>
+
+### `candidate_key(closure, n_att)` y `essential_attributes(closure, n_att)`
+
+| Parámetro | Tipo | Descripción |
+|---|---|---|
+| `closure` | función de `int` en `int` | La clausura de las dependencias, $X \mapsto X^{+}$. |
+| `n_att` | `int` | El número de columnas, $\lvert R \rvert$. |
+
+`candidate_key` devuelve la máscara de una clave candidata, quitando columnas como en la Proposición 4.9 (2):
+
+```text
+UNA_CLAVE(R, cl)
+Entrada: el conjunto R de columnas; la clausura cl de las dependencias
 Salida:  una clave candidata
 
 1  K ← R
-2  para cada a ∈ R:
-3      si cl(K ∖ {a}) = R entonces K ← K ∖ {a}  ▹ K ∖ {a} sigue siendo superclave
+2  para cada a ∈ R, en el orden de las columnas:
+3      si cl(K ∖ {a}) = R entonces K ← K ∖ {a}      ▹ K ∖ {a} sigue siendo superclave
 4  devolver K
 ```
 
-Antes de buscar dependencias hay que quitar las filas repetidas (`drop_duplicates`): dos filas iguales coinciden en todas las columnas, y entonces ningún conjunto de columnas es clave (Ejemplo 4.10).
+El resultado es minimal porque la clausura es monótona: si una columna no se pudo quitar cuando $K$ era más grande, tampoco se puede quitar después. Otro orden de las columnas puede dar otra clave.
+
+`essential_attributes` devuelve la máscara de las columnas que están en todas las claves (Proposición 4.9 (3)): la columna $a$ está en todas si y solo si $R \setminus \{a\}$ no es superclave, es decir, si $a \notin \mathrm{cl}(R \setminus \{a\})$.
+
+**Complejidad:** $\lvert R \rvert$ llamadas a `closure` en cada función. Con el contexto de pares de la tabla de 31 columnas, las 31 clausuras tardan milésimas de segundo.
+
+## Ejemplo de dependencias y claves
+
+Son los Ejemplos 4.7 y 4.10 de los [fundamentos teóricos](../../teoria/teoria.pdf): la tabla `disc` del ejemplo anterior, con radio, textura y diagnóstico, vista como relación. Las filas de `g3` y `g5` son iguales, así que primero se quita una:
+
+```python
+from implications.armstrong import (agree_sets, candidate_key, candidate_keys,
+                                    essential_attributes, maximal_sets, pair_context)
+from implications.guigues_duquenne import format_implications
+
+r = disc.drop_duplicates()
+print(list(r.index))
+# ['g1', 'g2', 'g3', 'g4', 'g6']
+print(agree_sets(r))
+# [0, 2, 4, 5, 6]
+fc_r = FormalContext(pair_context(r))
+print(format_implications(guigues_duquenne(fc_r), fc_r))
+# ['{radio} → {diagnostico}']
+print(fc_r.closure(["textura"]), fc_r.closure(["radio"]))
+# ['textura'] ['radio', 'diagnostico']
+```
+
+Los cinco conjuntos de acuerdo son $\emptyset$, {`textura`}, {`diagnostico`}, {`radio`, `diagnostico`} y {`textura`, `diagnostico`}, con los bits 0 (`radio`), 1 (`textura`) y 2 (`diagnostico`). Todo par que coincide en el radio coincide en el diagnóstico, así que se cumple radio → diagnóstico, que es toda la base de dependencias. La textura, en cambio, no determina nada: $\{\mathrm{textura}\}^{+} = \{\mathrm{textura}\}$.
+
+```python
+print([fc_r._to_names(a, fc_r.attributes) for a in maximal_sets(agree_sets(r))])
+# [['radio', 'diagnostico'], ['textura', 'diagnostico']]
+print([fc_r._to_names(K, fc_r.attributes) for K in candidate_keys(r)])
+# [['radio', 'textura']]
+print(fc_r._to_names(candidate_key(fc_r.closure, 3), fc_r.attributes))
+# ['radio', 'textura']
+print(fc_r._to_names(essential_attributes(fc_r.closure, 3), fc_r.attributes))
+# ['radio', 'textura']
+print(candidate_keys(disc))                   # con la fila repetida
+# []
+```
+
+Los complementos de los dos conjuntos de acuerdo maximales son {`textura`} y {`radio`}, así que la única clave es {`radio`, `textura`}, y las dos columnas están en todas las claves. Sin quitar la fila repetida no hay ninguna clave, porque `g3` y `g5` coinciden en todo.
 
 ## Casos borde
 
@@ -260,12 +428,20 @@ Antes de buscar dependencias hay que quitar las filas repetidas (`drop_duplicate
 | Premisa con un atributo que nunca llega a $W$ | La implicación nunca se aplica |
 | `X` o `F` con bits que no son atributos del contexto | Se tratan como un atributo más: el módulo no conoce el contexto |
 | `ImplicationClosure` con implicaciones agregadas entre llamadas | Cada llamada usa las que haya en ese momento |
+| `agree_sets` o `pair_context` con menos de dos filas | No hay pares: lista vacía, o un contexto sin objetos, en el que la clausura de cualquier conjunto es $R$ |
+| Tabla con valores faltantes | Dos faltantes en la misma columna cuentan como iguales |
+| Columna constante | Está en todos los conjuntos de acuerdo: $\emptyset \to$ columna es una dependencia, y la columna no está en ninguna clave |
+| `candidate_keys` con filas repetidas | Lista vacía: ningún conjunto de columnas las distingue |
+| `candidate_keys` con menos de dos filas | `[0]`: el conjunto vacío es la única clave |
+| `candidate_key` o `essential_attributes` con filas repetidas | No lo detectan: hay que quitarlas antes con `drop_duplicates` |
+| `minimal_transversals` sin aristas | `[0]`: el conjunto vacío corta a todas |
+| `minimal_transversals` con una arista vacía | Lista vacía: nada la corta |
 
 <a name="pruebas"></a>
 
 ## Pruebas
 
-Están en [`tests/test_armstrong.py`](../../../tests/test_armstrong.py). Además, `test_base_completa_y_no_redundante` de [`test_guigues_duquenne.py`](../../../tests/test_guigues_duquenne.py) usa la misma idea, con la clausura de punto fijo de `tests/utilidades.py`.
+Las de la clausura están en [`tests/test_armstrong.py`](../../../tests/test_armstrong.py). Además, `test_base_completa_y_no_redundante` de [`test_guigues_duquenne.py`](../../../tests/test_guigues_duquenne.py) usa la misma idea, con la clausura de punto fijo de `tests/utilidades.py`.
 
 | Prueba | Qué comprueba | Teoría |
 |---|---|---|
@@ -273,3 +449,16 @@ Están en [`tests/test_armstrong.py`](../../../tests/test_armstrong.py). Además
 | `test_premisa_con_varios_atributos` | Una implicación ab → c solo se aplica cuando están a y b | Teorema 4.3 |
 | `test_premisa_vacia` | Una implicación ∅ → d agrega d siempre, con las dos implementaciones | Teorema 4.3 |
 | `test_las_dos_implementaciones_coinciden_con_el_punto_fijo` | `attribute_closure` e `ImplicationClosure` dan lo mismo que aplicar las implicaciones hasta que nada cambie, en 500 listas aleatorias con 10 conjuntos cada una | Proposición 3.4 y Teorema 4.3 |
+
+Las de dependencias y claves están en [`tests/test_dependencias.py`](../../../tests/test_dependencias.py). Las tablas aleatorias tienen hasta 8 filas y 5 columnas, con valores 0, 1 y 2, e incluyen tablas con 0 o 1 filas y con filas repetidas; las genera `relaciones_aleatorias` de `tests/utilidades.py`, junto con las versiones de fuerza bruta.
+
+| Prueba | Qué comprueba | Teoría |
+|---|---|---|
+| `test_ejemplo_de_la_teoria` | Los conjuntos de acuerdo, la base de dependencias y la única clave del ejemplo de la teoría | Ejemplos 4.7 y 4.10 |
+| `test_filas_repetidas_no_tienen_clave` | Con una fila repetida no hay claves, y sin ella vuelve a estar {radio, textura} | Ejemplo 4.10 |
+| `test_conjuntos_de_acuerdo_por_definicion` | `agree_sets` da lo mismo que comparar cada par de filas, en 300 tablas y en 100 más de hasta 12 columnas, en las que cada máscara ocupa más de un byte | Definición 4.5 |
+| `test_dependencias_son_implicaciones_del_contexto_de_pares` | Para todo $X$ y toda columna $a$, $X \to a$ se cumple según la definición si y solo si $a$ está en la clausura de $X$ en el contexto de pares, en 200 tablas | Teorema 4.6 |
+| `test_claves_por_definicion` | `candidate_keys` da las superclaves minimales calculadas con la definición, `candidate_key` da una de ellas y `essential_attributes` su intersección, en 300 tablas | Proposición 4.9 |
+| `test_relacion_con_exponencialmente_muchas_claves` | Con tres pares de columnas iguales hay $2^3 = 8$ claves y ninguna columna está en todas | §4.3 |
+| `test_transversales_minimales_por_definicion` | `minimal_transversals` da lo mismo que la definición en 300 listas aleatorias, y los casos sin aristas y con una arista vacía | Proposición 4.9 (1) |
+| `test_conjuntos_maximales` | `maximal_sets` quita los repetidos y los conjuntos contenidos en otros | Proposición 4.9 (1) |
